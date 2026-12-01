@@ -25,6 +25,12 @@ PATHS=(
   agents/designer-agent.md
   agents/music-theory-agent.md
   agents/quant-manager.md
+  agents/game-planner.md
+  agents/game-art-director.md
+  agents/game-pixel-artist.md
+  agents/game-tech-artist.md
+  agents/game-balance-designer.md
+  agents/game-code-reviewer.md
 )
 
 # 내가 만든 스킬은 개수가 계속 변하므로 하드코딩하지 않고 있는 대로 집는다.
