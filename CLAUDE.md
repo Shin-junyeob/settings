@@ -36,7 +36,7 @@ harness-tree          # 지금 하네스 구조를 트리로 출력 (어느 폴�
 | `hooks/check-settings-drift.sh` | 심링크 끊김 감지 (SessionStart) — 정상이면 침묵 |
 | `hud/statusline-wrapper.sh` | ponytail 배지 + OMC HUD를 한 상태줄로 합침 |
 | `.omc/hud-config.json` | HUD 표시 프리셋 |
-| `agents/*.md` | verified-team 에이전트 정의 (5개) + `designer-agent` (문서·자료 디자인) + `music-theory-agent` (음악이론) + `quant-manager` (주식·퀀트) |
+| `agents/*.md` | verified-team 에이전트 정의 (5개) + `designer-agent` (문서·자료 디자인) + `music-theory-agent` (음악이론) + `quant-manager` (주식·퀀트) + `game-*` 6개 (게임 제작) |
 | `memory/` | 자동 메모리 — 모든 프로젝트가 공유하는 단일 기억 |
 | `skills/<이름>/` | 내가 만든 전역 스킬 (`claude/skills/README.md` 참고) |
 
@@ -91,6 +91,15 @@ Orbit 실측(방향 예측 AUC 0.5 근처, 변동성만 예측됨)을 지침에 
 "백테스트·계산 스크립트를 메인이 직접 Write하거나 Bash로 돌리지 말고"를 더한 뒤 재측정에서 백테스트·샤프 질문 2건이 또 Bash·Write로 보였지만,
 **시험이 `--permission-mode plan`이라 그 Write는 계획 파일이었고 두 계획 모두 계산을 quant-manager에 맡기는 내용**이었다(실제 계산은 메인이 안 함).
 그래서 맡김 6/6, 제외 2/2(차트 색 바꾸기·`make worker` 위치). **plan 모드로 잴 땐 Write가 계획 파일인지, 그 안에 위임이 있는지까지 볼 것.**
+
+**`game-*` 6개**(2026-12-01, 전역, 사용자와 함께 설계) — 만드는 쪽과 심사하는 쪽을 나눈다. `game-planner`(기획 — 일을 맡지 않고
+사용자·메인과의 인터뷰에서 찬성/반대와 이유를 내는 **세 번째 참여자**, 쓰기 도구 없음) · `game-art-director`(화풍 규칙·그림 심사, 그리지 않음) ·
+`game-pixel-artist`(도트 그리기, 자기 그림을 합격시키지 않음) · `game-tech-artist`(변환·검사·캡처·성능 측정) ·
+`game-balance-designer`(수치를 계산·봇으로) · `game-code-reviewer`(구조 변경·종류 추가 때만, 쓰기 도구 없음). 도구는 무료 오픈소스만, 그림은 원본만.
+Claude Code Game Studios(MIT)의 역할 경계만 참고하고 글·훅·권한 설정은 가져오지 않았다. QA·음악은 기존 검증 팀과 `music-theory-agent`를 쓴다.
+호출 실측(게임 저장소 복사본, `claude -p`, 도구 8개·3분): 처음 설명 13/16(빗나간 3건은 메인이 저장소를 먼저 훑음) → "읽어 보기 전에
+**첫 번째 행동으로** 부른다"와 "끊긴다·버벅인다" 같은 사용자 말투를 넣은 뒤 일반 모드 16/16, 처음 쓰는 문장 10/10(계획 모드, 그중 부르지 않아야 하는 2건 포함).
+**계획 모드는 Explore를 먼저 쓰게 만들어 낮게 나온다**(같은 문장이 계획 모드 실패, 일반 모드 2/2) — 호출 시험은 일반 모드로 잴 것.
 
 ## mods와 cmux 화면
 
