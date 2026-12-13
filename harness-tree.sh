@@ -14,6 +14,13 @@ REPO="$(cd "$(dirname "$self")" && pwd)"
 CLAUDE_DIR="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
 short() { printf '%s' "${1/#$HOME/\~}"; }
 
+# --html: 같은 구조를 HTML 페이지 묶음(~/.cache/harness-map/)으로 — CLAUDE.md 마다 한 페이지, 매 세션 읽히는 양 포함
+if [ "${1:-}" = "--html" ]; then
+  python3 "$REPO/harness_map.py" || exit 1
+  open "$HOME/.cache/harness-map/index.html" 2>/dev/null
+  exit 0
+fi
+
 # ── 1. 전역 ──────────────────────────────────────────────────────────
 echo "전역  $(short "$CLAUDE_DIR")/        — 어느 폴더에서 Claude를 켜든 적용됨"
 echo

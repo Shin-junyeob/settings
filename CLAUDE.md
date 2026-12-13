@@ -10,6 +10,8 @@ Claude Code와 관련된 모든 것의 실체를 여기 두고, 전역 경로(`~
 ./install.sh          # 링크 생성/복구 (새 맥북 세팅 시에도 이것만 실행)
 ./install.sh --check  # 링크 상태 점검, 변경 없음
 harness-tree          # 지금 하네스 구조를 트리로 출력 (어느 폴더에서나)
+harness-tree --html   # 같은 구조를 HTML 지도로(~/.cache/harness-map/, 브라우저로 열림) — CLAUDE.md마다 한 페이지,
+                      # 로컬 .claude·물려받는 것·매 세션 읽히는 글자 수·여러 층에 같은 문장 경고 (harness_map.py, --selftest)
 ```
 
 ## 구조
@@ -36,7 +38,7 @@ harness-tree          # 지금 하네스 구조를 트리로 출력 (어느 폴�
 | `hooks/check-settings-drift.sh` | 심링크 끊김 감지 (SessionStart) — 정상이면 침묵 |
 | `hud/statusline-wrapper.sh` | ponytail 배지 + OMC HUD를 한 상태줄로 합침 |
 | `.omc/hud-config.json` | HUD 표시 프리셋 |
-| `agents/*.md` | verified-team 에이전트 정의 (5개) + `designer-agent` (문서·자료 디자인) + `music-theory-agent` (음악이론) + `quant-manager` (주식·퀀트) + `game-*` 6개 (게임 제작) |
+| `agents/*.md` | verified-team 에이전트 정의 (5개) + `designer-agent` (문서·자료 디자인) + `music-theory-agent` (음악이론) + `quant-manager` (주식·퀀트) + 게임 제작 3개(`sprite-artist`·`game-composer`·`playtest-bot`) |
 | `memory/` | 자동 메모리 — 모든 프로젝트가 공유하는 단일 기억 |
 | `skills/<이름>/` | 내가 만든 전역 스킬 (`claude/skills/README.md` 참고) |
 
@@ -92,14 +94,12 @@ Orbit 실측(방향 예측 AUC 0.5 근처, 변동성만 예측됨)을 지침에 
 **시험이 `--permission-mode plan`이라 그 Write는 계획 파일이었고 두 계획 모두 계산을 quant-manager에 맡기는 내용**이었다(실제 계산은 메인이 안 함).
 그래서 맡김 6/6, 제외 2/2(차트 색 바꾸기·`make worker` 위치). **plan 모드로 잴 땐 Write가 계획 파일인지, 그 안에 위임이 있는지까지 볼 것.**
 
-**`game-*` 6개**(2026-12-01, 전역, 사용자와 함께 설계) — 만드는 쪽과 심사하는 쪽을 나눈다. `game-planner`(기획 — 일을 맡지 않고
-사용자·메인과의 인터뷰에서 찬성/반대와 이유를 내는 **세 번째 참여자**, 쓰기 도구 없음) · `game-art-director`(화풍 규칙·그림 심사, 그리지 않음) ·
-`game-pixel-artist`(도트 그리기, 자기 그림을 합격시키지 않음) · `game-tech-artist`(변환·검사·캡처·성능 측정) ·
-`game-balance-designer`(수치를 계산·봇으로) · `game-code-reviewer`(구조 변경·종류 추가 때만, 쓰기 도구 없음). 도구는 무료 오픈소스만, 그림은 원본만.
-Claude Code Game Studios(MIT)의 역할 경계만 참고하고 글·훅·권한 설정은 가져오지 않았다. QA·음악은 기존 검증 팀과 `music-theory-agent`를 쓴다.
-호출 실측(게임 저장소 복사본, `claude -p`, 도구 8개·3분): 처음 설명 13/16(빗나간 3건은 메인이 저장소를 먼저 훑음) → "읽어 보기 전에
-**첫 번째 행동으로** 부른다"와 "끊긴다·버벅인다" 같은 사용자 말투를 넣은 뒤 일반 모드 16/16, 처음 쓰는 문장 10/10(계획 모드, 그중 부르지 않아야 하는 2건 포함).
-**계획 모드는 Explore를 먼저 쓰게 만들어 낮게 나온다**(같은 문장이 계획 모드 실패, 일반 모드 2/2) — 호출 시험은 일반 모드로 잴 것.
+**게임 제작 에이전트**(2026-12-07 재구성, 전역) — 예전 `game-*` 6개(2026-12-01)는 지우고 Claude Code Game Studios(CCGS, MIT) 방식으로 바꿨다.
+- 이 저장소에 있는 것: `sprite-artist`(sprite-gen `pixel-draw`로 도트를 그림) · `game-composer`(코드로 곡을 쓰고 무료 신시사이저로 소리 파일) ·
+  `playtest-bot`(Godot 게임을 자동으로 돌려 캡처·로그·수치). 셋 다 설명에 '**첫 번째 행동으로** 부른다'를 넣었다.
+- 저장소에 없는 것: CCGS 에이전트 26개(art-director·systems-designer 등)는 남의 글이라 이 맥에서만 만들어 `~/.claude/agents/`에 실파일로 둔다 —
+  만드는 스크립트는 저장소 밖(`~/.local/share/ccgs-local/`), 한국어 규칙과 'Use PROACTIVELY' 설명을 덧붙인다.
+- 호출 시험은 일반 모드로 잴 것 — **계획 모드는 Explore를 먼저 쓰게 만들어 낮게 나온다**(예전 game-* 실측: 같은 문장이 계획 모드 실패, 일반 모드 통과).
 
 ## mods와 cmux 화면
 
@@ -109,6 +109,8 @@ Claude Code Game Studios(MIT)의 역할 경계만 참고하고 글·훅·권한 
   `pane-tools`(`/mods` 허브·메모·테트리스·포켓몬) + `long-run-watch`(긴 명령 예상시간·초과 알림).
   `settings.json`의 `env.CLAUDE_CODE_PLUGIN_DIRS`로 불러와서 파일을 고치면 바로 반영되고 `git push/pull`로 PC끼리 맞춘다.
   새 맥이면 그 저장소의 `bash install.sh` 한 줄로 이 설정이 만들어진다(심링크된 `settings.json`도 지원, `52e3e2a`).
+  **mods 작업은 `pokemods` 세션(작업 폴더 working_place)이 맡는다**(2026-12-12 사용자) — 작업 방식은 그 저장소 `CLAUDE.md`.
+  이 파일엔 이 맥에 붙이는 방식(cmux ③·`/mods` 신호 파일·자동 업데이트·자판)만 남긴다.
 - **cmux 기본 레이아웃** — `~/.config/cmux/cmux.json`의 `orbit-dev`(앱 실행·`cmd+n` 기본값, 그림은 그 파일 맨 위).
   ① `claude agents` | ② 세션 활동 피드(`feed.py`) / ③ mods 허브 | ④ Orbit(`localhost:3000`) / ⑤ 터미널.
   ②는 2026-10-21 `claude agents`에서 피드로 바꿨다 — 다른 PC(tmux)는 `/mods`가 `feedTarget` 패널에 피드를 띄우지만
@@ -142,13 +144,7 @@ Claude Code Game Studios(MIT)의 역할 경계만 참고하고 글·훅·권한 
 - **mods는 세션이 시작할 때만 붙는다.** `CLAUDE_CODE_PLUGIN_DIRS`와 `pluginConfigs`는 프로세스 시작 시점에만 읽히고,
   `/reload-plugins`는 마켓플레이스 플러그인만 다시 읽는다(실측: 8개만 재로드, mods 0). 설정을 바꾼 뒤엔 세션을 새로
   열어야 하고, mods가 붙기 전에 쓴 토큰은 포켓몬에 쌓이지 않는다.
-- **허브는 오래 켜 두므로 코드 반영 방식이 다르다.** `bin/`의 `.py` 중 하나라도 바뀌면 허브가 같은 인자로 스스로
-  다시 뜬다(working_place `818c2dc` → `f6a4925`부터 모든 모듈, 그 전엔 `hub.py`만이라 `touch`가 필요했다). 재시작은 파일이 **5초 동안 안 바뀐 뒤**, 새 파일에도 재시작 코드가 있을 때만 한다. working_place는 작업 트리가
-  곧 실행 중인 mods라, `git switch main` → `git pull` 사이 3초 동안 옛 `hub.py`(재시작 코드 없음)로 옮겨 타
-  갇힌 적이 있다(2026-10-20, 복사본에서 재현·수정 확인). 머지 뒤 받을 땐 `git fetch && git switch -C main origin/main`
-  처럼 옛 커밋을 거치지 않는 쪽이 안전하다. **열어 둔 포켓몬 화면도 같은 규칙으로 스스로 다시 뜬다**(2026-11-05, working_place PR #16 —
-  진행은 저장 파일에, 화면만 포켓몬 메인으로). 그 전에 열린 포켓몬 화면은 재시작 코드가 없으니 한 번은 `q`로 닫고 다시 열어야 했다.
-  **mods 작업은 머지·반영까지 해서 사용자가 화면에서 바로 볼 수 있게 끝낸다**(2026-11-05 사용자 — 브랜치 커밋에서 멈추지 말 것).
+- **mods 코드 수정·PR·시험·반영(허브 자동 재시작, `git switch -C main origin/main`)은 working_place `CLAUDE.md`** 에 있다.
 - **mods 자동 업데이트** — 이 맥도 cron으로 10분마다·켤 때(`@reboot … --boot`, 네트워크를 2분까지 기다림) `extras/autopull.sh`가
   GitHub에서 받는다(2026-10-22 등록, `install.sh --auto-pull`과 같은 두 줄을 `crontab`에 직접 — 그 스크립트를 통째로 돌리면
   `/mods` 띄울 곳 설정까지 다시 써서 ③ 고정이 덮일 수 있어서). 기록은 `~/.claude/pane-tools/autopull.log`, 받을 게 없으면
