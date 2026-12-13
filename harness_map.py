@@ -22,7 +22,7 @@ CLAUDE = os.environ.get('CLAUDE_CONFIG_DIR', os.path.join(HOME, '.claude'))
 OUT = os.path.join(HOME, '.cache', 'harness-map')
 SKIP_DIRS = {'.git', 'node_modules', '.venv', '__pycache__', '.next', 'worktrees', '.omc', 'dist', 'build', '.claude'}
 HIDE = ('study/claude-code-game-studios',)  # 참고용 원본 복제 — 실제로 쓰는 하네스가 아니다
-SENSITIVE = re.compile(r'(^\.env|secret|credential|\.pem$|\.key$|id_rsa|id_ed25519)', re.I)
+SENSITIVE = re.compile(r'(^\.env|\.env$|secret|credential|\.pem$|\.key$|id_rsa|id_ed25519)', re.I)
 LOCAL_KINDS = ('agents', 'skills', 'rules', 'hooks', 'commands')
 
 
@@ -76,8 +76,10 @@ def imports(md):
         if m:
             p = os.path.expanduser(m.group(1))
             p = p if os.path.isabs(p) else os.path.normpath(os.path.join(os.path.dirname(md), p))
-            if os.path.isfile(p):
-                out.append(p)
+            real = os.path.realpath(p)
+            if os.path.isfile(p) and not SENSITIVE.search(os.path.basename(real)) and any(
+                    real == r or real.startswith(r + os.sep) for r in (os.path.realpath(DEV), os.path.realpath(CLAUDE))):
+                out.append(p)  # 트리 밖(~/.ssh 등)·민감 파일은 @가져오기여도 페이지로 그리지 않는다
     return out
 
 
@@ -213,7 +215,7 @@ def inline(t, base, known):
         return f'<code>{link_path(s, base, known) or s}</code>'
     t = re.sub(r'`([^`]+)`', code, t)
     t = re.sub(r'\*\*([^*]+)\*\*', r'<strong>\1</strong>', t)
-    t = re.sub(r'\[([^\]]+)\]\((https?://[^)]+)\)', r'<a href="\2">\1</a>', t)
+    t = re.sub(r'\[([^\]]+)\]\((https?://[^)\s"\'<>]+)\)', lambda m: f'<a href="{html.escape(html.unescape(m.group(2)))}">{m.group(1)}</a>', t)
     return t
 
 
@@ -437,7 +439,7 @@ def selftest():
         open(os.path.join(DEV, 'CLAUDE.md'), 'w').write(f'# 루트\n@rules/a.md\n- {same}\n- 프로젝트는 `proj/CLAUDE.md`\n')
         open(os.path.join(DEV, 'rules/a.md'), 'w').write('규칙 A\n')
         open(os.path.join(DEV, 'proj/CLAUDE.md'), 'w').write(f'# 프로젝트\n{same}\n')
-        open(os.path.join(DEV, 'proj/sub/CLAUDE.md'), 'w').write('# 하위\n')
+        open(os.path.join(DEV, 'proj/sub/CLAUDE.md'), 'w').write('# 하위\n@~/.ssh/config\n@../.claude/x.env\n[a](https://e.x/"onmouseover=1)\n')
         open(os.path.join(DEV, 'proj/.claude/rules/r.md'), 'w').write('로컬 규칙\n')
         open(os.path.join(DEV, 'proj/.claude/.env'), 'w').write('X=1\n')
         open(os.path.join(CLAUDE, 'agents/a.md'), 'w').write('---\nname: a\ndescription: 시험 에이전트\n---\n본문\n')
@@ -447,6 +449,11 @@ def selftest():
         assert len(mds) == 3 and parent_of(sub, mds) == os.path.join(DEV, 'proj/CLAUDE.md')
         assert chain(sub, mds) == [os.path.join(DEV, 'CLAUDE.md'), os.path.join(DEV, 'proj/CLAUDE.md'), sub]
         assert imports(os.path.join(DEV, 'CLAUDE.md')) == [os.path.join(DEV, 'rules/a.md')]
+        os.makedirs(os.path.join(t, '.ssh'), exist_ok=True)
+        open(os.path.join(DEV, 'proj/.claude/x.env'), 'w').write('X=1\n')
+        assert imports(sub) == []  # 트리 밖·민감 파일 @가져오기는 빠진다
+        assert '<a ' not in inline('[a](https://e.x/"onmouseover=1)', DEV, {})  # 따옴표 든 주소는 링크로 만들지 않는다
+        assert inline('[ok](https://e.x/a?b=1&c=2)', DEV, {}) == '<a href="https://e.x/a?b=1&amp;c=2">ok</a>'
         assert [os.path.basename(f) for f, _ in loaded(sub, mds, '/nope')] == ['CLAUDE.md', 'a.md', 'CLAUDE.md', 'CLAUDE.md']
         assert duplicates([os.path.join(DEV, 'CLAUDE.md'), os.path.join(DEV, 'proj/CLAUDE.md')])[0][0] == same
         out = os.path.join(t, 'out')
