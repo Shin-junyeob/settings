@@ -309,7 +309,12 @@ aside{padding:14px;border-left:1px solid #d6dee3}.box{background:#fff;border:1px
 .box.local{border:1.5px dashed #c77a12}.box h3{margin:0 0 6px;font-size:14px}.box ul{margin:4px 0;padding-left:16px}
 .badge{font-size:11px;padding:0 6px;border-radius:9px;margin-left:4px;white-space:nowrap}.repo{background:#dff2ec;color:#0b5b4b}.ext{background:#fbefd9;color:#8a5a00}
 .warn{background:#fde4e1;border-color:#e3a39b}.num{float:right;color:#56656f}.sz{width:100%;border-collapse:collapse;margin:6px 0}.sz td{padding:2px 0;vertical-align:top;word-break:break-all}.sz td+td{text-align:right;white-space:nowrap;padding-left:8px;color:#56656f}details summary{cursor:pointer}
-.wrap.no-aside{grid-template-columns:260px minmax(0,1fr)}.wrap.no-aside main{max-width:1100px}.ov{max-width:1000px}.ov ul{list-style:none;margin:0;padding-left:26px;border-left:2px solid #0b6b6b}.ov>ul{border:0;padding-left:0}
+.wrap.no-aside{grid-template-columns:260px minmax(0,1fr)}.wrap.no-aside main{max-width:1100px}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:14px}.lead{color:#56656f}
+.card{background:#fff;border:1px solid #c9d4da;border-radius:10px;padding:14px 16px;font-size:14px}.card.wide{margin-bottom:22px;border-color:#0b6b6b}
+.card .ct{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;margin-bottom:6px}.card .ct a{font:700 16px ui-monospace,Menlo,monospace}.card .ct span{color:#56656f;font-size:13px}
+.card ul{margin:6px 0 8px;padding-left:18px}.card li{margin:3px 0}.card .loc{background:#fdf4e6;border:1.5px dashed #c77a12;color:#7a4f00;border-radius:6px;padding:4px 8px;font-size:13px;margin:6px 0}
+.card .loc.g{background:#eef7f3;border:1px solid #b5dccd;color:#0b5b4b}.card .sub{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}.card details{margin-top:6px;font-size:13px;color:#56656f}
+.ov{max-width:1000px}.ov ul{list-style:none;margin:0;padding-left:26px;border-left:2px solid #0b6b6b}.ov>ul{border:0;padding-left:0}
 .ov li{position:relative;margin:10px 0}.ov ul ul>li::before{content:"";position:absolute;left:-26px;top:22px;width:22px;border-top:2px solid #0b6b6b}
 .node{background:#fff;border:1px solid #c9d4da;border-radius:8px;padding:8px 12px;display:inline-block;min-width:420px;max-width:100%}
 .node .nm{font:600 15px ui-monospace,Menlo,monospace}.node .ds{color:#56656f;font-size:13px;margin-left:8px}.node .kb{float:right;font-size:12px;color:#56656f;margin-left:12px}
@@ -382,24 +387,62 @@ def node_html(m, mds, children, known):
     return out + '</li>'
 
 
+def summary(md):
+    """CLAUDE.md 맨 위 `<!-- 지도: 줄 | 줄 | 줄 -->` — 여기서 작업하면 지켜지는 것(쉬운 말). 없으면 None."""
+    m = re.search(r'<!--\s*지도:\s*(.+?)\s*-->', read(md), re.S)
+    return [x.strip() for x in m.group(1).split('|') if x.strip()] if m else None
+
+
+def global_hooks(root_md):
+    """루트 CLAUDE.md '활성 Hooks' 절의 굵은 이름들 — 훅을 쉬운 말로."""
+    t = read(root_md)
+    m = re.search(r'^## 활성 Hooks.*?$(.*?)(?=^## |\Z)', t, re.M | re.S)
+    return re.findall(r'^- \*\*([^*]+)\*\*', m.group(1), re.M) if m else []
+
+
+KIND_KO = {'agents': '에이전트', 'skills': '스킬', 'rules': '규칙', 'hooks': '훅 스크립트', 'commands': '명령'}
+
+
+def card(m, mds, children, known):
+    rel = os.path.relpath(os.path.dirname(m), DEV)
+    name = rel + '/'
+    lines = summary(m)
+    if lines:
+        body = '<b>여기서 작업하면</b><ul>' + ''.join(f'<li>{inline(x, os.path.dirname(m), known)}</li>' for x in lines) + '</ul>'
+    else:
+        hs = re.findall(r'^##\s+(.+)$', read(m), re.M)[:6]
+        body = '<b>다루는 것</b> <small>(요약 줄이 없어 소제목)</small><ul>' + ''.join(f'<li>{html.escape(h)}</li>' for h in hs) + '</ul>'
+    loc = local_stuff(os.path.dirname(m))
+    parts = [f'{KIND_KO.get(k, k)} {len(v)}' for k, v in loc.items() if k != 'settings']
+    hooks = sum(sum(len(x) for x in hook_events(f).values()) for f in loc.get('settings', []))
+    if hooks:
+        parts.append(f'훅 {hooks}')
+    local = (f'<div class="loc">이 폴더에서 시작(/cd)할 때만 켜짐: {" · ".join(parts)}</div>') if parts else ''
+    subs = children.get(m, [])
+    sub = ('<div class="sub">하위 폴더: ' + ' '.join(f'<a class="chip g" href="{known[c]}">{html.escape(os.path.basename(os.path.dirname(c)))}/</a>' for c in subs) + '</div>') if subs else ''
+    imp = imports(m)
+    files = ''.join(f'<li><a href="{known.get(f, "#")}">{html.escape(short(f))}</a> <small>{n:,}자</small></li>' for f, n in [(x, len(read(x))) for x in [m] + imp])
+    return (f'<div class="card"><div class="ct"><a href="{known[m]}">{html.escape(name)}</a><span>{html.escape(title_of(m))[:50]}</span></div>{body}{local}{sub}'
+            f'<details><summary>파일·크기</summary><ul>{files}</ul><small>여기서 시작하면 매 세션 {SIZES.get(m, 0):,}자를 읽음</small></details></div>')
+
+
 def overview(mds, children, known, g):
-    """첫 화면 — 무엇이 어디에 붙어 있나. 실선 = CLAUDE.md 가 위에서 아래로 물려받음, 주황 점선 칩 = 그 폴더에서 시작(/cd)할 때만 켜지는 로컬 .claude."""
+    """첫 화면 — 어디서 작업하면 무엇이 지켜지나. 맨 위 '모든 곳에서'(전역), 아래 프로젝트 카드."""
+    root_md = os.path.join(DEV, 'CLAUDE.md')
+    lines = summary(root_md) or []
+    hooks = global_hooks(root_md)
     repo = sum(1 for _, b in g['agents'] if b == 'repo')
-    own_h = sum(1 for cs in g['hooks'].values() for c in cs if 'peon-ping' not in c)
-    gchips = [f'<a class="chip g" href="global.html">에이전트 {len(g["agents"])} (저장소 {repo} · 외부 {len(g["agents"]) - repo})</a>',
-              f'<a class="chip g" href="global.html">스킬 {len(g["skills"])}</a>', f'<a class="chip g" href="global.html">훅 {own_h}</a>',
-              f'<a class="chip g" href="global.html">플러그인 {len(g["plugins"])}</a>']
-    if os.path.exists(g['memory']):
-        gchips.append(f'<a class="chip g" href="{known[g["memory"]]}">메모리 목차 {len(read(g["memory"])):,}자</a>')
-    head = ('<h1>하네스 지도</h1><p>어느 폴더에서 Claude 를 켜면 무엇이 붙는지. 상자를 누르면 그 CLAUDE.md, 칩을 누르면 그 목록으로 간다.</p>'
-            '<div class="legend"><span><i class="ln"></i>CLAUDE.md 를 위에서 물려받음(/cd 로 들어가도)</span>'
-            '<span><i class="ln d"></i><span class="chip l">로컬</span> 그 폴더에서 시작(/cd)할 때만 켜짐</span>'
-            '<span><span class="chip g">전역</span> 어느 폴더에서나</span></div>'
-            '<div class="ov"><ul><li><div class="node"><a class="nm" href="global.html">~/.claude (전역 설정)</a>'
-            '<span class="ds">실체는 personal/settings 저장소 — 모든 세션</span>'
-            f'<div class="chips">{"".join(gchips)}</div></div></li>')
-    roots = [m for m in mds if parent_of(m, mds) is None]
-    return head + ''.join(node_html(m, mds, children, known) for m in roots) + '</ul></div>'
+    glob_html = ('<div class="card wide"><div class="ct"><a href="' + known.get(root_md, '#') + '">모든 곳에서</a><span>~/Developer/CLAUDE.md + ~/.claude — 어느 폴더에서 켜든</span></div>'
+                 + ('<ul>' + ''.join(f'<li>{inline(x, DEV, known)}</li>' for x in lines) + '</ul>' if lines else '')
+                 + ('<div class="loc g">항상 켜진 훅: ' + ' · '.join(html.escape(h) for h in hooks) + '</div>' if hooks else '')
+                 + f'<div class="sub"><a class="chip g" href="global.html">에이전트 {len(g["agents"])} (내 것 {repo} · 외부 {len(g["agents"]) - repo})</a>'
+                 f'<a class="chip g" href="global.html">스킬 {len(g["skills"])}</a><a class="chip g" href="global.html">플러그인 {len(g["plugins"])}</a>'
+                 + (f'<a class="chip g" href="{known[g["memory"]]}">메모리</a>' if os.path.exists(g['memory']) else '') + '</div>'
+                 + '<details><summary>파일·크기</summary><ul>' + ''.join(f'<li><a href="{known.get(f, "#")}">{html.escape(short(f))}</a> <small>{len(read(f)):,}자</small></li>' for f in [root_md] + imports(root_md))
+                 + f'</ul><small>~/Developer 에서 시작하면 매 세션 {SIZES.get(root_md, 0):,}자를 읽음</small></details></div>')
+    projects = [c for c in children.get(root_md, [])]
+    return ('<h1>하네스 지도</h1><p class="lead">어디서 작업하면 무엇이 지켜지는지. 전역 규칙은 모든 프로젝트에 함께 붙는다. 카드 제목을 누르면 그 CLAUDE.md 원문.</p>'
+            + glob_html + '<h2>프로젝트</h2><div class="grid">' + ''.join(card(c, mds, children, known) for c in projects) + '</div>')
 
 
 def build(out=OUT, root=DEV):
@@ -506,7 +549,7 @@ def selftest():
         same = '이 문장은 두 층에 똑같이 적혀 있어서 경고가 떠야 하는 아주 긴 문장입니다.'
         open(os.path.join(DEV, 'CLAUDE.md'), 'w').write(f'# 루트\n@rules/a.md\n- {same}\n- 프로젝트는 `proj/CLAUDE.md`\n')
         open(os.path.join(DEV, 'rules/a.md'), 'w').write('규칙 A\n')
-        open(os.path.join(DEV, 'proj/CLAUDE.md'), 'w').write(f'# 프로젝트\n{same}\n')
+        open(os.path.join(DEV, 'proj/CLAUDE.md'), 'w').write(f'<!-- 지도: 요약 하나 | 요약 둘 -->\n# 프로젝트\n{same}\n')
         open(os.path.join(DEV, 'proj/sub/CLAUDE.md'), 'w').write('# 하위\n@~/.ssh/config\n@../.claude/x.env\n[a](https://e.x/"onmouseover=1)\n')
         open(os.path.join(DEV, 'proj/.claude/rules/r.md'), 'w').write('로컬 규칙\n')
         open(os.path.join(DEV, 'proj/.claude/.env'), 'w').write('X=1\n')
@@ -528,7 +571,7 @@ def selftest():
         rep = build(out, DEV)
         idx = read(os.path.join(out, page_name(os.path.join(DEV, 'CLAUDE.md'))))
         ov = read(os.path.join(out, 'index.html'))
-        assert '하네스 지도' in ov and 'rules 1' in ov and '@a.md' in ov and '매 세션' in ov  # 한눈에 보기: 트리·로컬 칩·가져오기·크기
+        assert '하네스 지도' in ov and '규칙 1' in ov and 'a.md' in ov and '매 세션' in ov and '요약 하나' in ov  # 카드: 요약 줄·로컬·가져오기·크기
         assert 'href="' + page_name(os.path.join(DEV, 'proj/CLAUDE.md')) in idx  # 본문 경로가 그 페이지 링크로
         assert '같은 문장이 여러 층에' not in idx and 'global.html' in idx  # 루트만 읽는 세션엔 중복 없음
         proj = read(os.path.join(out, page_name(os.path.join(DEV, 'proj/CLAUDE.md'))))
