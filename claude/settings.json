@@ -4,7 +4,9 @@
     "CLAUDE_CODE_PLUGIN_DIR_WATCH": "1",
     "IMPECCABLE_NO_TELEMETRY": "1"
   },
-  "model": "opus",
+  "permissions": {
+    "defaultMode": "auto"
+  },
   "hooks": {
     "PreToolUse": [
       {
@@ -67,9 +69,9 @@
     "security-guidance@claude-plugins-official": true,
     "oh-my-claudecode@omc": true,
     "pyright-lsp@claude-plugins-official": true,
-    "claude-md-management@claude-plugins-official": true,
-    "context7@claude-plugins-official": true,
-    "commit-commands@claude-plugins-official": true,
+    "claude-md-management@claude-plugins-official": false,
+    "context7@claude-plugins-official": false,
+    "commit-commands@claude-plugins-official": false,
     "ponytail@ponytail": true,
     "diagram-design@diagram-design": true
   },
@@ -94,19 +96,6 @@
     }
   },
   "feedbackDrafts": "off",
-  "pluginConfigs": {
-    "pane-tools@inline": {
-      "options": {
-        "launcher": "command",
-        "command": "touch \"$HOME/.claude/pane-tools/mods-slot.signal\" # {cmd}"
-      }
-    }
-  },
-  "tui": "fullscreen",
-  "autoMemoryDirectory": "~/.claude/memory",
-  "theme": "dark",
-  "inputNeededNotifEnabled": true,
-  "agentPushNotifEnabled": true,
   "modelSettings": {
     "claude-opus-5-5": {
       "autoCompactWindow": 1000000
@@ -138,5 +127,18 @@
     "claude-opus-4-7": {
       "autoCompactWindow": 1000000
     }
-  }
+  },
+  "pluginConfigs": {
+    "pane-tools@inline": {
+      "options": {
+        "launcher": "command",
+        "command": "touch \"$HOME/.claude/pane-tools/mods-slot.signal\" # {cmd}"
+      }
+    }
+  },
+  "tui": "fullscreen",
+  "autoMemoryDirectory": "~/.claude/memory",
+  "theme": "dark",
+  "inputNeededNotifEnabled": true,
+  "agentPushNotifEnabled": true
 }

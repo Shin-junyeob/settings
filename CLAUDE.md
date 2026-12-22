@@ -21,7 +21,7 @@ harness-tree --html   # 같은 구조를 HTML 지도로(~/.cache/harness-map/, �
 |------|--------|------|
 | `claude/` | **O** → `~/.claude/` | 전역에서 동작해야 하는 실체 파일 |
 | `harness-tree.sh` | **O** → `~/.local/bin/harness-tree` | 현재 구조를 실제 파일시스템에서 읽어 출력 |
-| `cmux-mods-pane.sh` | X (cmux 레이아웃 ③이 직접 실행) | mods 허브 자리 지킴이 — 아래 mods 참고 |
+| `cmux-mods-pane.sh` | X (cmux 레이아웃 ③·②가 직접 실행) | mods 허브(③)·세션 활동(② — 인자 `feed`) 자리 지킴이 — 아래 mods 참고 |
 | `fonts/<이름>/` | X | 직접 만든 폰트 — 각 폴더의 `README.md`에 적용 방법 |
 
 구조 설명을 **문서로 적어두지 않는다.** 문서는 파일이 바뀌는 순간 낡지만
@@ -115,7 +115,7 @@ Orbit 실측(방향 예측 AUC 0.5 근처, 변동성만 예측됨)을 지침에 
 - **cmux 기본 레이아웃** — `~/.config/cmux/cmux.json`의 `orbit-dev`(앱 실행·`cmd+n` 기본값, 그림은 그 파일 맨 위).
   ① `claude agents` | ② 세션 활동 피드(`feed.py`) / ③ mods 허브 | ④ Orbit(`localhost:3000`) / ⑤ 터미널.
   ②는 2026-10-21 `claude agents`에서 피드로 바꿨다 — 다른 PC(tmux)는 `/mods`가 `feedTarget` 패널에 피드를 띄우지만
-  cmux에선 그 장치가 없어서 ③처럼 레이아웃 명령으로 고정한다(q로 닫으면 셸이 남으니 다시 띄우려면 명령을 다시 친다).
+  cmux에선 그 장치가 없어서 ③처럼 지킴이가 지킨다(`cmux-mods-pane.sh feed`, 2026-12-22 — 그 전엔 닫히면 셸만 남아 `/mods`를 쳐도 안 떴다).
   ③은 처음 **22줄**(테트리스 판 20 + 테두리 2)에 맞췄다가, 포켓몬 오른쪽 버튼이 좁아 보여 사용자가 ②쪽으로 넓혀 **24줄**이 됐다(2026-11-10) — 비율 0.763 / 0.355, 이 맥 창 크기에서 실측(② 12 · ③ 24 · ⑤ 10줄). 0.355 는 이전 값(0.393 → 13:22)에서 줄 수로 환산한 값이라 `sett` 로 새로 열면 한 줄쯤 다를 수 있다.
   패널을 직접 조절할 땐 `cmux resize-pane --pane <ref> -U|-D --amount <px>`(단위는 픽셀, 그 방향으로 경계를 민다).
   CLI의 `cmux workspace create`는 기본값을 적용하지 않으므로 지금 화면에 적용하려면 `--layout`으로 그 JSON을 넘긴다.
@@ -137,6 +137,9 @@ Orbit 실측(방향 예측 AUC 0.5 근처, 변동성만 예측됨)을 지침에 
   **허브의 `[ 설정 ]`에서 '띄울 곳'은 바꾸지 말 것** — 거기서 고른 값(`launcher`·`command`·`followPane` 등)은
   `~/.claude/pane-tools/settings.json`에 적히고 `/mods`가 `/config`의 `pluginConfigs`보다 **먼저** 쓴다(working_place `886dc85`).
   바꾸면 위의 신호 파일 방식이 덮여 ③ 고정이 풀린다. 되돌리려면 그 파일에서 해당 키를 지운다.
+- **②도 같은 `/mods` 신호에 다시 뜬다**(2026-12-22). 신호 파일을 만들고 지우는 건 ③ 몫이고, ②는 파일을 지우지 않고 **닫힌 시각보다 새로 찍혔는지만**
+  본다 — 그래서 `/mods` 설정은 그대로고 이미 열린 세션에도 통한다. Ctrl+C로는 안 닫히고 `q`로만 닫힌다. 로그는 `~/Library/Logs/cmux-feed-pane.log`.
+  지킴이가 꺼졌으면 ②에서 `bash ~/Developer/personal/settings/cmux-mods-pane.sh feed`.
 - **세션 안에서 cmux를 직접 부르지 않는다.** 백그라운드 세션은 Claude 데몬 아래서 돌고, cmux 소켓 기본값 `cmuxOnly`는
   그 데몬을 띄운 패널이 살아 있을 때만 접근을 허락한다. 그 패널이 사라지면 데몬 아래 세션 **전부**의 cmux 명령이
   `Access denied - only processes started inside cmux`로 막힌다(실측). 처음엔 `/mods`가 세션에서 ③ 탭을 직접
@@ -244,3 +247,35 @@ Ctrl+C는 언급하지 않으며, **Ctrl+C 한 번은 무시하고 로그에 '�
 **`.claude/settings.json`에 `bgIsolation: none`을 둔 이유** — 이 저장소는 작업 트리 자체가
 실제 배포 상태다(`~/.claude/`의 심링크가 이 경로를 직접 가리킨다). 백그라운드 작업을
 워크트리로 격리하면 심링크가 낡은 파일을 가리켜 검증이 무의미해지므로 이 저장소에 한해 끈다.
+
+## 도구 설치 상세 (2026-12-13 루트 `~/Developer/CLAUDE.md`에서 옮김 — 루트엔 규칙만 남김)
+
+**Ollama** — 공식 앱(`/Applications/Ollama.app`, 0.40.11, 자동 업데이트)으로 설치(2026-10-27 Homebrew판에서 전환). Homebrew판은 MLX 엔진용
+형식강제 라이브러리(`libollama_xgrammar.dylib`)가 빠진 채 빌드돼서, MLX로 돌아가는 모델(직접 학습해 `ollama create --experimental`로 넣은 모델,
+`-mlx` 태그)에 JSON 스키마(`format`)를 주면 "structured output is unavailable"로 실패함. 기존 서비스 설정(`OLLAMA_FLASH_ATTENTION=1`,
+`OLLAMA_KV_CACHE_TYPE=q8_0`)은 `~/Library/LaunchAgents/local.ollama-env.plist`가 로그인 때 `launchctl setenv`로 걸어줌. CLI는 `/usr/local/bin/ollama`(앱이 설치).
+Homebrew `python3`(3.15)는 mods 허브용으로 `brew install python3`로 직접 설치해 둠(2026-10-28) — 다른 패키지 의존성으로만 깔려 있다가 Ollama를 brew에서
+지울 때 자동 정리로 사라져 허브가 죽었다.
+
+**REA**(https://github.com/morluto/rea, 2026-10-19) — CLI `rea`(npm 전역, `rea update`로 갱신) + 사용자 범위 MCP(`~/.claude.json`의 `mcpServers.rea`) +
+스킬 `~/.claude/skills/reverse-engineer-anything`(이 저장소 밖 실폴더). 네이티브 분석용 **Ghidra 12.1.4**는 Homebrew로 설치하고 `brew pin ghidra`로 고정 —
+REA가 12.1.x만 받기 때문. MCP 환경변수는 버전이 박히지 않는 경로(`/opt/homebrew/opt/ghidra/libexec`, `/opt/homebrew/opt/openjdk@21/...`)로 직접 등록함 —
+`rea setup`은 `JAVA_HOME`을 버전 번호가 들어간 Cellar 경로로 적어서 `brew upgrade` 때 깨진다. Frida(실행 중 앱 계측)는 설치 스크립트를 허용하지 않아 미사용.
+
+**agent-browser**(https://github.com/vercel-labs/agent-browser, Apache-2.0) — `brew install agent-browser`(homebrew-core, `brew upgrade`로 갱신) +
+`agent-browser install`(Chrome for Testing → `~/.agent-browser/browsers/`) + 스킬 `~/.claude/skills/agent-browser`(`npx skills add vercel-labs/agent-browser -g -a claude-code`,
+이 저장소 밖 실폴더 — 얇은 안내 파일이고 실제 지침은 `agent-browser skills get core`가 설치 버전에 맞춰 내준다). 기본은 창 없이 새 브라우저(로그인 없음).
+MCP 모드(`agent-browser mcp`)는 세션마다 도구 설명이 실려 쓰지 않음. 사용 기준은 루트 CLAUDE.md에 둔다 — `npx skills update`가 `SKILL.md`를 덮어쓰기 때문.
+
+**디자인 스킬 3종**(2026-10-22, 모두 `~/.claude/skills/` 이 저장소 밖 실폴더, 설치 전 내용 확인): `theme-factory`·`frontend-design`(anthropics/skills, Apache-2.0,
+실행 파일 없는 문서 — `npx skills add anthropics/skills -s … -g -a claude-code`, 갱신 `npx skills update`) · `impeccable`(pbakaus/impeccable, Apache-2.0).
+**impeccable은 스킬만 깔고 플러그인 훅은 뺐다** — 플러그인으로 깔면 모든 프로젝트에서 세션 시작·파일 수정마다(5초)·응답 끝마다(최대 30초) 탐지기가 돈다.
+**`npx skills`로 깔면 범용 사본(`.agents/skills/…` 경로가 박혀 명령이 깨짐)이 들어오므로 Claude Code 사본 `plugin/skills/impeccable`을 직접 복사했다 — 갱신도
+`npx skills update` 말고 저장소에서 그 폴더를 다시 복사할 것.** 탐지 엔진(Rust, 소스 공개)은 처음 쓸 때 GitHub 릴리스에서 sha256 확인 후 받는다(0.1.16).
+익명 사용 기록은 `settings.json` env `IMPECCABLE_NO_TELEMETRY=1`로 끔.
+
+**diagram-design** 플러그인(https://github.com/cathrynlavery/diagram-design, MIT, 2026-10-22) — 스킬 7개·훅/MCP 없음, 세션마다 약 600토큰.
+설치 전 스킬 스크립트에 외부 통신·명령 실행 없음 확인. PNG 내보내기는 Playwright 필요(미설치).
+
+**끈 플러그인**(2026-12-13 `/doctor`, 설치 이후 사용 0회): `commit-commands`, `context7`(MCP는 그 전부터 꺼져 있었음), `claude-md-management`.
+다시 켜려면 `claude/settings.json`의 `enabledPlugins`에서 `true`로.
