@@ -23,6 +23,7 @@ harness-tree --html   # 같은 구조를 HTML 지도로(~/.cache/harness-map/, �
 | `harness-tree.sh` | **O** → `~/.local/bin/harness-tree` | 현재 구조를 실제 파일시스템에서 읽어 출력 |
 | `cmux-mods-pane.sh` | X (cmux 레이아웃 ③·②가 직접 실행) | mods 허브(③)·세션 활동(② — 인자 `feed`) 자리 지킴이 — 아래 mods 참고 |
 | `hangul-wait/` | X (`install.sh`가 만들어 설치) | 한/영 전환 직후 첫 글자가 이전 언어로 나오는 것을 막는 작은 프로그램 — 아래 키보드 참고 |
+| `app-keys/` | X (`install.sh`가 만들어 설치) | ⌥1 cmux · ⌥2 Safari · ⌥3 카카오톡 앱 바로 가기 — 아래 키보드 참고 |
 | `fonts/<이름>/` | X | 직접 만든 폰트 — 각 폴더의 `README.md`에 적용 방법 |
 
 구조 설명을 **문서로 적어두지 않는다.** 문서는 파일이 바뀌는 순간 낡지만
@@ -287,3 +288,5 @@ NUT65는 키보드 안에 저장(VIA, Caps Lock = `KC_F18`. 아래 프로그램�
 `hangul-wait/install.sh [ms]`가 맡는다: `local.capslock-f18`이 `hidutil`로 Caps Lock→F18(20초마다 — 다시 꽂으면 풀려서), `local.hangul-wait`(`~/Applications/HangulWait.app`)이
 누르는 순간 F18을 뗀 것으로 보내고, 그 뒤 80ms 동안 다음 글자를 붙잡는다. **macOS는 F18을 누를 때가 아니라 뗄 때 전환한다**(실측: 떼고 14~44ms 뒤) —
 그래서 기다리는 시간만 80→150ms로 늘렸을 땐 효과가 없었다. 다시 재려면 `HangulWait --probe`(launchctl submit으로, 한/영이 네 번 바뀐다). 손쉬운 사용 권한이 필요하고, 개발자 인증서로 서명해서 다시 만들어도 권한이 유지된다. 상태는 `~/Library/Logs/hangul-wait.log`('시작'이면 정상), 지우기는 `--remove`.
+**앱 바로 가기**(2026-12-29) — `app-keys/install.sh`의 `APPS`에 적힌 앱을 ⌥숫자로 연다(이미 보고 있으면 아무 일도 안 함). 맥이 처리해서 어느 키보드에서나 되고, 권한이 필요 없다.
+앱을 바꾸면 `./install.sh`를 다시 실행, 로그는 `~/Library/Logs/app-keys.log`, 지우기는 `--remove`.
