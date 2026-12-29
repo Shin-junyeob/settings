@@ -25,7 +25,8 @@ cat > "$APP/Contents/Info.plist" <<P
 P
 # 개발자 인증서로 서명하면 다시 만들어도 손쉬운 사용 권한이 유지된다. 없으면 임시 서명(다시 만들 때마다 권한을 새로 켜야 함)
 ID="$(security find-identity -v -p codesigning | awk '/Apple Development/{print $2; exit}')"
-codesign --force -s "${ID:--}" "$APP" 2>/dev/null
+# runtime: 다른 프로그램이 DYLD_INSERT_LIBRARIES 로 코드를 끼워 넣어 이 앱의 권한을 빌려 쓰지 못하게 한다
+codesign --force --options runtime -s "${ID:--}" "$APP" 2>/dev/null
 cat > "$LA/local.hangul-wait.plist" <<P
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
