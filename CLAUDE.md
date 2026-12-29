@@ -22,6 +22,7 @@ harness-tree --html   # 같은 구조를 HTML 지도로(~/.cache/harness-map/, �
 | `claude/` | **O** → `~/.claude/` | 전역에서 동작해야 하는 실체 파일 |
 | `harness-tree.sh` | **O** → `~/.local/bin/harness-tree` | 현재 구조를 실제 파일시스템에서 읽어 출력 |
 | `cmux-mods-pane.sh` | X (cmux 레이아웃 ③·②가 직접 실행) | mods 허브(③)·세션 활동(② — 인자 `feed`) 자리 지킴이 — 아래 mods 참고 |
+| `hangul-wait/` | X (`install.sh`가 만들어 설치) | 한/영 전환 직후 첫 글자가 이전 언어로 나오는 것을 막는 작은 프로그램 — 아래 키보드 참고 |
 | `fonts/<이름>/` | X | 직접 만든 폰트 — 각 폴더의 `README.md`에 적용 방법 |
 
 구조 설명을 **문서로 적어두지 않는다.** 문서는 파일이 바뀌는 순간 낡지만
@@ -279,3 +280,10 @@ MCP 모드(`agent-browser mcp`)는 세션마다 도구 설명이 실려 쓰지 �
 
 **끈 플러그인**(2026-12-13 `/doctor`, 설치 이후 사용 0회): `commit-commands`, `context7`(MCP는 그 전부터 꺼져 있었음), `claude-md-management`.
 다시 켜려면 `claude/settings.json`의 `enabledPlugins`에서 `true`로.
+
+**키보드**(2026-12-29) — 한/영 전환은 F18(시스템 설정 '이전 입력 소스 선택'). 맥 Caps Lock은 길게 누르면 대문자 고정이라 외장 키보드의 Caps Lock을 F18로 바꿨다.
+NUT65는 키보드 안에 저장(VIA, Caps Lock = `KC_F18`. 아래 프로그램이 없는 맥에서 쓸 땐 Caps Lock을 매크로 M0(F18 + 80ms 쉬기, 남겨 둠)으로 — 배치는 `~/Developer/personal/nut65-shortcuts.html`,
+바꾸기 전 값은 같은 폴더 `nut65-backup-20261229.json`). AULA F87 Pro(VIA 안 됨)와 맥북 키보드는
+`hangul-wait/install.sh [ms]`가 맡는다: `local.capslock-f18`이 `hidutil`로 Caps Lock→F18(20초마다 — 다시 꽂으면 풀려서), `local.hangul-wait`(`~/Applications/HangulWait.app`)이
+누르는 순간 F18을 뗀 것으로 보내고, 그 뒤 80ms 동안 다음 글자를 붙잡는다. **macOS는 F18을 누를 때가 아니라 뗄 때 전환한다**(실측: 떼고 14~44ms 뒤) —
+그래서 기다리는 시간만 80→150ms로 늘렸을 땐 효과가 없었다. 다시 재려면 `HangulWait --probe`(launchctl submit으로, 한/영이 네 번 바뀐다). 손쉬운 사용 권한이 필요하고, 개발자 인증서로 서명해서 다시 만들어도 권한이 유지된다. 상태는 `~/Library/Logs/hangul-wait.log`('시작'이면 정상), 지우기는 `--remove`.
