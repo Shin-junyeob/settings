@@ -22,8 +22,8 @@ harness-tree --html   # 같은 구조를 HTML 지도로(~/.cache/harness-map/, �
 | `claude/` | **O** → `~/.claude/` | 전역에서 동작해야 하는 실체 파일 |
 | `harness-tree.sh` | **O** → `~/.local/bin/harness-tree` | 현재 구조를 실제 파일시스템에서 읽어 출력 |
 | `cmux-mods-pane.sh` | X (cmux 레이아웃 ③·②가 직접 실행) | mods 허브(③)·세션 활동(② — 인자 `feed`) 자리 지킴이 — 아래 mods 참고 |
-| `hangul-wait/` | X (`install.sh`가 만들어 설치) | 한/영 전환 직후 첫 글자가 이전 언어로 나오는 것을 막는 작은 프로그램 — 아래 키보드 참고 |
-| `app-keys/` | X (`install.sh`가 만들어 설치) | ⌥1 cmux · ⌥2 Safari · ⌥3 카카오톡 앱 바로 가기 — 아래 키보드 참고 |
+| `hangul-wait/` | X (`install.sh`가 만들어 설치) | 한/영 전환 직후 첫 글자가 이전 언어로 나오는 것 막기, 창 정렬(⌥←→↑), ⌃⌥⌘ 감지 — 아래 키보드 참고 |
+| `app-keys/` | X (`install.sh`가 만들어 설치) | ⌥1 cmux · ⌥2 Safari · ⌥3 카카오톡, 화면 속 글자 복사, 단축키 안내 창 — 아래 키보드 참고 |
 | `fonts/<이름>/` | X | 직접 만든 폰트 — 각 폴더의 `README.md`에 적용 방법 |
 
 구조 설명을 **문서로 적어두지 않는다.** 문서는 파일이 바뀌는 순간 낡지만
@@ -288,5 +288,12 @@ NUT65는 키보드 안에 저장(VIA, Caps Lock = `KC_F18`. 아래 프로그램�
 `hangul-wait/install.sh [ms]`가 맡는다: `local.capslock-f18`이 `hidutil`로 Caps Lock→F18(20초마다 — 다시 꽂으면 풀려서), `local.hangul-wait`(`~/Applications/HangulWait.app`)이
 누르는 순간 F18을 뗀 것으로 보내고, 그 뒤 80ms 동안 다음 글자를 붙잡는다. **macOS는 F18을 누를 때가 아니라 뗄 때 전환한다**(실측: 떼고 14~44ms 뒤) —
 그래서 기다리는 시간만 80→150ms로 늘렸을 땐 효과가 없었다. 다시 재려면 `HangulWait --probe`(launchctl submit으로, 한/영이 네 번 바뀐다). 손쉬운 사용 권한이 필요하고, 개발자 인증서로 서명해서 다시 만들어도 권한이 유지된다. 상태는 `~/Library/Logs/hangul-wait.log`('시작'이면 정상), 지우기는 `--remove`.
-**앱 바로 가기**(2026-12-29) — `app-keys/install.sh`의 `APPS`에 적힌 앱을 ⌥숫자로 연다(이미 보고 있으면 아무 일도 안 함). 맥이 처리해서 어느 키보드에서나 되고, 권한이 필요 없다.
+**앱 바로 가기**(2026-12-29) — `app-keys/install.sh`의 `APPS`에 적힌 앱을 ⌥숫자로 연다(이미 보고 있으면 아무 일도 안 함). 맥이 처리해서 어느 키보드에서나 된다.
 앱을 바꾸면 `./install.sh`를 다시 실행, 로그는 `~/Library/Logs/app-keys.log`, 지우기는 `--remove`.
+같은 프로그램이 **화면 속 글자 복사**(F19 = NUT65 `Fn`+`Insert`, 드래그한 곳을 맥 안에서 읽어 클립보드로 — 화면 기록 권한 필요)와 **단축키 안내 창**(F20)도 맡는다.
+F20은 ⌃⌥⌘만 함께 눌렀다 떼면 `hangul-wait`가 보낸다(수정키만 누르는 조합은 등록 방식으로 못 받아서). 실행 중에 켠 권한은 프로그램이 알아채지 못하니 다시 띄울 것.
+**화면은 프로그램이 직접 찍어야 한다**(ScreenCaptureKit) — `screencapture`를 불러 쓰면 권한이 켜져 있어도 앱 창이 빠지고 바탕화면만 찍혀 0자가 나왔다(실측).
+글자 인식은 찍은 그대로가 가장 정확하다(D2Coding 14pt 포켓몬 이름 60개 중 58개 — 그림을 2~3배로 키우면 40~42개, 단어 목록을 줘도 그대로). 설치 뒤 첫 인식은 15초쯤 걸려 켜질 때 미리 한다.
+**창 정렬**(⌥← 왼쪽 절반 · ⌥→ 오른쪽 절반 · ⌥↑ 꽉 채우기)은 `hangul-wait`가 창을 직접 옮긴다. 맥 기본 정렬(`fn`+`⌃`+`←`/`→`/`F`, symbolichotkeys 240·241·237)에 ⌥ 키를 연결해 봤더니
+안 되는 앱이 있어 되돌렸다. 앱별 확인은 `HangulWait --place-test <pid>`. 대신 ⌥←/→ 단어 이동은 못 쓴다.
+진단을 `launchctl submit`으로 돌릴 땐 끝나도 다시 실행되니 반드시 `launchctl remove`할 것 — 시험 창이 화면에 계속 떴다.
