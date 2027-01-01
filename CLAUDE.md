@@ -283,7 +283,7 @@ MCP 모드(`agent-browser mcp`)는 세션마다 도구 설명이 실려 쓰지 �
 다시 켜려면 `claude/settings.json`의 `enabledPlugins`에서 `true`로.
 
 **키보드**(2026-12-29) — 한/영 전환은 F18(시스템 설정 '이전 입력 소스 선택'). 맥 Caps Lock은 길게 누르면 대문자 고정이라 외장 키보드의 Caps Lock을 F18로 바꿨다.
-NUT65는 키보드 안에 저장(VIA, Caps Lock = `KC_F18`. 아래 프로그램이 없는 맥에서 쓸 땐 Caps Lock을 매크로 M0(F18 + 80ms 쉬기, 남겨 둠)으로 — 배치는 `~/Developer/personal/nut65-shortcuts.html`,
+NUT65는 키보드 안에 저장(VIA, Caps Lock = `KC_F18`. 아래 프로그램이 없는 맥에서 쓸 땐 Caps Lock을 매크로 M0(F18 + 80ms 쉬기, 남겨 둠)으로 — 배치는 `~/Developer/docs/keyboard/nut65-shortcuts.html`,
 바꾸기 전 값은 같은 폴더 `nut65-backup-20261229.json`). AULA F87 Pro(VIA 안 됨)와 맥북 키보드는
 `hangul-wait/install.sh [ms]`가 맡는다: `local.capslock-f18`이 `hidutil`로 Caps Lock→F18(20초마다 — 다시 꽂으면 풀려서), `local.hangul-wait`(`~/Applications/HangulWait.app`)이
 누르는 순간 F18을 뗀 것으로 보내고, 그 뒤 80ms 동안 다음 글자를 붙잡는다. **macOS는 F18을 누를 때가 아니라 뗄 때 전환한다**(실측: 떼고 14~44ms 뒤) —

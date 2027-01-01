@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 APPS=("1=/Applications/cmux.app" "2=/Applications/Safari.app" "3=/Applications/KakaoTalk.app")
-SHEET="$HOME/Developer/personal/nut65-shortcuts.html"   # ⌃⌥⌘ 로 띄우는 안내
+SHEET="$HOME/Developer/docs/keyboard/nut65-shortcuts.html"   # ⌃⌥⌘ 로 띄우는 안내
 APP="$HOME/Applications/AppKeys.app"; P="$HOME/Library/LaunchAgents/local.app-keys.plist"; G="gui/$(id -u)"
 launchctl bootout "$G/local.app-keys" 2>/dev/null && sleep 1 || true
 if [ "${1:-}" = --remove ]; then rm -rf "$APP" "$P"; echo "지웠습니다"; exit; fi
